@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>หิมะสีส้ม</title>
+<meta name="claude:search" content="หน้าหิมะตกสีส้มแบบ Claude บนพื้นหลังกลางคืน กดเปลี่ยนสีหิมะได้ Orange falling snow animation with color choices.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Mali:wght@500&display=swap');
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:#1b2440;color:#fff;font-family:system-ui,sans-serif}
+canvas{touch-action:none;position:fixed;inset:0;width:100%;height:100%}
+nav{position:fixed;left:0;right:0;top:0;padding:calc(20px + env(safe-area-inset-top,0px)) 12px 0;display:flex;justify-content:center;gap:14px}
+button{width:44px;height:44px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+button[aria-pressed=true]{border-color:#fff;outline:2px solid #1b2440;outline-offset:-5px}
+#q{font-family:'Dancing Script','Mali',cursive;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:clamp(24px,7vw,48px);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;pointer-events:none;text-shadow:0 2px 8px #000}
+textarea{position:fixed;left:12px;right:12px;top:calc(80px + env(safe-area-inset-top,0px));margin:auto;width:min(360px,calc(100% - 48px));padding:8px 12px;font:16px 'Mali',system-ui,sans-serif;color:#fff;background:#0006;border:1px solid #fff6;border-radius:10px;resize:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="หิมะกำลังตก"></canvas>
+<nav aria-label="เลือกสีหิมะ"></nav>
+<div id="q">บัดดี้ แมรี่</div>
+<textarea id="t" rows="2" maxlength="200" aria-label="ข้อความกลางจอ" placeholder="พิมพ์คำคมตรงนี้">บัดดี้ แมรี่</textarea>
+<script>t.oninput=()=>q.textContent=t.value;</script>
+<script>
+const colors=[['ส้ม Claude','#D97757'],['ชมพู','#ff9ec4'],['ฟ้า','#8fd3ff'],['ขาว','#ffffff'],['รุ้ง','rainbow']];
+const c=document.getElementById('c'),x=c.getContext('2d'),nav=document.querySelector('nav');
+let color=colors[1][1],W,H;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+const flakes=Array.from({length:140},(_,i)=>({x:Math.random()*W,y:Math.random()*H,r:2+Math.random()*4,p:Math.random()*6,h:i*47%360}));
+colors.forEach(([name,v],i)=>{const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',i===1);
+b.style.background=v==='rainbow'?'conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)':v;
+b.onclick=()=>{color=v;[...nav.children].forEach(n=>n.setAttribute('aria-pressed',n===b))};nav.append(b)});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S=6,pile=Array(700).fill(still?60:20),balls=[],bits=[];let held=null;
+const top_=px=>H-pile[Math.max(0,Math.min(699,px/S|0))]-9*(1+Math.sin(px/55));
+function add(px,v){const i=px/S|0;for(let k=-3;k<=3;k++){const j=i+k;if(j>=0&&j<700)pile[j]=Math.min(H-70,pile[j]+v*(4-Math.abs(k))/16)}}
+function scoop(){const i=held.x/S|0;let got=0;for(let j=Math.max(0,i-4);j<=Math.min(699,i+4);j++){const d=Math.min(pile[j],2);pile[j]-=d;got+=d}held.r=Math.sqrt(held.r*held.r+got*S)}
+c.onpointerdown=e=>{const px=e.clientX,py=e.clientY;held=balls.find(b=>Math.hypot(b.x-px,b.y-py)<b.r+10);
+if(!held&&py>top_(px)-30){held={x:px,y:py,r:10,v:0};balls.push(held)}if(held)c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(held){const nx=e.clientX,ny=Math.min(e.clientY,H-Math.min(held.r,H/4));held.vx=(nx-held.x)*.7+(held.vx||0)*.3;held.v=(ny-held.y)*.7+held.v*.3;held.x=nx;held.y=ny;held.at=e.timeStamp;scoop()}};
+c.onpointerup=c.onpointercancel=e=>{if(held&&!(e.timeStamp-held.at<80)){held.vx=0;held.v=0}held=null};
+function smash(b){for(let i=0;i<Math.min(300,b.r*2);i++){const a=Math.random()*7,s=1+Math.random()*6;bits.push({x:Math.max(1,Math.min(W-1,b.x)),y:Math.max(1,b.y),vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:1.5+Math.random()*3,h:b.x/W*330})}balls.splice(balls.indexOf(b),1)}
+function paint(f){if(color!=='rainbow')return color;if(f!=null)return `hsl(${f} 90% 70%)`;const g=x.createLinearGradient(0,0,W,0);for(let i=0;i<=6;i++)g.addColorStop(i/6,`hsl(${i*55} 90% 70%)`);return g}
+function draw(t){for(let k=0,n=Math.min(700,Math.ceil(W/S)+2);k<6;k++)for(let i=0;i<n-1;i++){const d=(pile[i+1]-pile[i])*.3;pile[i]+=d;pile[i+1]-=d}
+x.clearRect(0,0,W,H);
+if(!still)for(const[off,sx,sy]of[[0,.9,.18],[1700,.6,.3],[3100,1,.42]]){const k=((t+off)%4500)/900;if(k<1){const px=W*sx-k*W*.6,py=H*sy+k*H*.25,tx=px+W*.14,ty=py-H*.058,g=x.createLinearGradient(px,py,tx,ty);g.addColorStop(0,`rgba(255,250,220,${1-k*k})`);g.addColorStop(1,'rgba(255,250,220,0)');x.strokeStyle=g;x.lineWidth=2.5;x.lineCap='round';x.beginPath();x.moveTo(px,py);x.lineTo(tx,ty);x.stroke()}}
+if(!still)for(const f of flakes){f.y+=f.r*.25;f.x+=Math.sin(t/900+f.p)*.4;const b=balls.find(b=>Math.hypot(b.x-f.x,b.y-f.y)<b.r+f.r);if(b){b.r=Math.sqrt(b.r*b.r+f.r*f.r*4);f.y=-6;f.x=Math.random()*W}
+if(f.y>top_(f.x)){add(Math.max(0,f.x),f.r*5);f.y=-6;f.x=Math.random()*W}
+x.fillStyle=paint(f.h);x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()}
+x.fillStyle=paint();x.beginPath();x.moveTo(0,H);for(let i=0;i*S<=W+S;i++)x.lineTo(i*S,top_(i*S));x.lineTo(W,H);x.fill();
+{const u=still?0:t,sx=W/2+Math.sin(u/2500)*W*.35;x.save();x.translate(sx,top_(sx)+6-Math.abs(Math.sin(u/220))*10);x.rotate(Math.sin(u/220)*.15);x.font='64px serif';x.textAlign='center';x.fillStyle='#fff';x.fillText('⛄',0,0);x.restore()}
+for(let i=bits.length-1;i>=0;i--){const p=bits[i];p.vy+=.3;p.x=Math.max(0,Math.min(W,p.x+p.vx));p.y+=p.vy;if(p.y>top_(p.x)&&p.vy>0){add(p.x,p.r);bits.splice(i,1);continue}x.fillStyle=paint(p.h);x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}
+for(const b of [...balls]){if(b!==held){b.v+=.5;b.x+=b.vx||0;b.y+=b.v;const floor=top_(b.x)-b.r*.8,sp=Math.hypot(b.vx||0,b.v);
+const wall=b.x<b.r||b.x>W-b.r||b.y<0;
+if(sp>9&&(wall||b.y>=floor)){smash(b);continue}
+if(wall){b.x=Math.max(b.r,Math.min(W-b.r,b.x));b.y=Math.max(b.r,b.y);b.vx=0}
+if(b.y>=floor){b.y=floor;b.v=0;b.vx=0}}
+x.fillStyle=paint((b.x/W)*330);x.beginPath();x.arc(b.x,b.y,b.r,0,7);x.fill();x.strokeStyle='rgba(0,0,0,.25)';x.lineWidth=2;x.stroke()}
+requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script>
+<div id="s" style="position:fixed;left:0;right:0;top:calc(156px + env(safe-area-inset-top,0px));text-align:center;font:15px 'Mali',sans-serif;pointer-events:none">
+<button id="save" hidden style="pointer-events:auto;width:auto;height:auto;border-radius:10px;padding:6px 18px;background:#fff;color:#1b2440;font:inherit">save</button>
+<div id="msg" role="status"></div><input id="link" readonly hidden aria-label="ลิงก์" style="pointer-events:auto;width:min(320px,80%)"></div>
+<script>
+const base=/claude/.test(location.hostname)?'https://claude.ai/artifact/Cickby4CNd3KiyETWJrspE':location.href.split('#')[0];
+function load(){const m=location.hash.match(/^#m([0-4])-((?:[0-9a-f]{2})*)$/);if(!m)return;
+t.value=q.textContent=new TextDecoder().decode(Uint8Array.from(m[2].match(/../g)||[],h=>parseInt(h,16)));nav.children[+m[1]].click()}
+addEventListener('hashchange',load);load();save.hidden=false;
+save.onclick=async()=>{const i=Math.max(0,colors.findIndex(k=>k[1]===color));
+const h='m'+i+'-'+[...new TextEncoder().encode(t.value)].map(n=>n.toString(16).padStart(2,'0')).join('');
+try{history.replaceState(null,'','#'+h)}catch(e){}
+link.value=base+'#'+h;link.hidden=true;
+try{await navigator.clipboard.writeText(link.value);msg.textContent='copy แล้ว'}catch(e){link.hidden=false;link.select();msg.textContent='copy อัตโนมัติไม่ได้ กดค้างที่ลิงก์เพื่อ copy'}};
+</script>
+</body>
+</html>
